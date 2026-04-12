@@ -1,0 +1,46 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+
+class ApiService{
+  static const String baseUrl="http://10.0.2.2:8000/api/v1";
+
+  static Future<Map<String, dynamic>> register(String name, String email, String phone, String password) async{
+    final response = await http.post(Uri.parse('$baseUrl/register'), headers: {
+      "Content-Type": "application/json",
+      "Accept": "application/json"
+    }, body: jsonEncode({
+      "name" : name,
+      "email": email,
+      "phone": phone,
+      "password": password,
+    }));
+
+    final data = jsonDecode(response.body);
+    if(data != null){
+      return data;
+    }else{
+      throw Exception("Une erreur c'est produite");
+    }
+  }
+
+
+  static Future<Map<String, dynamic>> login(String email, String password) async{
+    final response = await http.post(Uri.parse('$baseUrl/login'),
+    headers: {
+      'Content-Type' : 'application/json',
+      'Accept': "application/json"
+    },
+    body: jsonEncode({
+      "email" : email,
+      "password": password
+    }));
+
+    final data = jsonDecode(response.body);
+
+    if(data != null){
+      return data;
+    }else{
+      throw Exception("Une erreur s'est produite");
+    }
+  }
+}

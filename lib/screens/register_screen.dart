@@ -1,8 +1,11 @@
+import 'package:fintech_prenium/screens/dashboard_screen.dart';
+import 'package:fintech_prenium/services/api_service.dart';
 import 'package:flutter/material.dart';
 import 'package:animate_do/animate_do.dart';
-import 'dashboard_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
+  const RegisterScreen({super.key});
+
   @override
   _RegisterScreenState createState() => _RegisterScreenState();
 }
@@ -10,7 +13,37 @@ class RegisterScreen extends StatefulWidget {
 class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
   bool _obscurePassword = true;
+  final nameController = TextEditingController();
+  final phoneController = TextEditingController();
+  final emailController = TextEditingController();
+  final passwordController = TextEditingController();
 
+  bool isLoading = false;
+  void register() async {
+    setState(()=> isLoading = true);
+
+    try{
+      final result = await ApiService.register(nameController.text, emailController.text, phoneController.text, passwordController.text);
+      if(result['user'] != null){
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(result['message']))
+        );
+        Navigator.pushReplacement(context,
+        MaterialPageRoute(builder: (context)=>DashboardScreen(userData: result))
+        );
+      }else{
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(result['message']))
+        );
+      }
+    }catch(e){
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString()))
+      );
+    }
+    setState(()=> isLoading = false);
+
+  }
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -55,6 +88,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 FadeInUp(
                   delay: Duration(milliseconds: 400),
                   child: TextFormField(
+                    controller: nameController,
                     decoration: InputDecoration(
                       labelText: 'Nom complet',
                       prefixIcon: Icon(Icons.person_outline),
@@ -69,6 +103,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 FadeInUp(
                   delay: Duration(milliseconds: 500),
                   child: TextFormField(
+                    controller: phoneController,
                     decoration: InputDecoration(
                       labelText: 'Téléphone',
                       prefixIcon: Icon(Icons.phone_outlined),
@@ -83,6 +118,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 FadeInUp(
                   delay: Duration(milliseconds: 600),
                   child: TextFormField(
+                    controller: emailController,
                     decoration: InputDecoration(
                       labelText: 'Email',
                       prefixIcon: Icon(Icons.email_outlined),
@@ -98,6 +134,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   delay: Duration(milliseconds: 700),
                   child: TextFormField(
                     obscureText: _obscurePassword,
+                    controller: passwordController,
                     decoration: InputDecoration(
                       labelText: 'Mot de passe',
                       prefixIcon: Icon(Icons.lock_outline),
@@ -118,15 +155,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   child: SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: () {
-                        if (_formKey.currentState!.validate()) {
-                          Navigator.pushReplacement(
-                            context,
-                            MaterialPageRoute(builder: (context) => DashboardScreen()),
-                          );
-                        }
-                      },
-                      child: Text('S\'inscrire'),
+                      onPressed: isLoading ? null : register,
+                      child: isLoading ? CircularProgressIndicator() : Text("S'inscrire")
                     ),
                   ),
                 ),

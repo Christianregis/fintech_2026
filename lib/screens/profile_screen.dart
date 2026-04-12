@@ -5,9 +5,11 @@ import '../providers/user_provider.dart';
 import 'login_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
+  final Map<String, dynamic> user;
+  const ProfileScreen({super.key, required this.user});
+
   @override
   Widget build(BuildContext context) {
-    final user = Provider.of<UserProvider>(context).user;
 
     return Scaffold(
       appBar: AppBar(
@@ -29,7 +31,7 @@ class ProfileScreen extends StatelessWidget {
                   children: [
                     CircleAvatar(
                       radius: 60,
-                      backgroundImage: NetworkImage(user?.avatarUrl ?? 'https://i.pravatar.cc/150'),
+                      backgroundImage: NetworkImage('${user['user']['avatar_url']}' ?? 'https://i.pravatar.cc/150'),
                     ),
                     Positioned(
                       bottom: 0,
@@ -54,11 +56,11 @@ class ProfileScreen extends StatelessWidget {
               child: Column(
                 children: [
                   Text(
-                    user?.name ?? 'Utilisateur',
+                    '${user['user']['name']}' ?? 'Utilisateur',
                     style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                   ),
                   Text(
-                    user?.email ?? 'email@example.com',
+                    '${user['user']['email']}' ?? 'email@example.com',
                     style: TextStyle(color: Colors.grey.shade600),
                   ),
                 ],

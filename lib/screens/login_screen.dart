@@ -1,9 +1,12 @@
+import 'package:fintech_prenium/services/api_service.dart';
 import 'package:flutter/material.dart';
 import 'package:animate_do/animate_do.dart';
-import 'register_screen.dart';
 import 'dashboard_screen.dart';
+import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key});
+
   @override
   _LoginScreenState createState() => _LoginScreenState();
 }
@@ -14,6 +17,30 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final emailController = TextEditingController();
+    final passwordController = TextEditingController();
+
+    bool isLoading = false;
+
+    void login() async{
+      setState(()=> isLoading = true);
+
+      try{
+        final result = await ApiService.login(emailController.text, passwordController.text);
+        if(result['user'] != null){
+          ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(result['message']+ " Bienvenue ${result['user']['name']}"))
+          );
+          Navigator.pushReplacement(context,
+              MaterialPageRoute(builder: (context)=>DashboardScreen(userData: result,))
+          );
+        }
+      }catch(e){
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(e.toString()))
+        );
+      }
+    }
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -49,12 +76,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 FadeInUp(
                   delay: Duration(milliseconds: 400),
                   child: TextFormField(
+                    controller: emailController,
                     decoration: InputDecoration(
                       labelText: 'Email',
                       prefixIcon: Icon(Icons.email_outlined),
                     ),
+                    keyboardType: TextInputType.emailAddress,
                     validator: (value) {
-                      if (value == null || value.isEmpty) return 'Veuillez entrer votre email';
+                      if (value == null || value.isEmpty || (!value.contains("@") || !value.contains("."))) return 'Veuillez entrer votre email';
                       return null;
                     },
                   ),
@@ -63,7 +92,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 FadeInUp(
                   delay: Duration(milliseconds: 600),
                   child: TextFormField(
+                    controller: passwordController,
                     obscureText: _obscurePassword,
+                    keyboardType: TextInputType.text,
                     decoration: InputDecoration(
                       labelText: 'Mot de passe',
                       prefixIcon: Icon(Icons.lock_outline),
@@ -92,15 +123,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: () {
-                        if (_formKey.currentState!.validate()) {
-                          Navigator.pushReplacement(
-                            context,
-                            MaterialPageRoute(builder: (context) => DashboardScreen()),
-                          );
-                        }
-                      },
-                      child: Text('Se connecter'),
+                      onPressed: isLoading ? null : login,
+                      child: isLoading ? CircularProgressIndicator() : Text("Se Connecter"),
                     ),
                   ),
                 ),

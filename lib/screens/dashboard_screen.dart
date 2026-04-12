@@ -13,6 +13,10 @@ import 'profile_screen.dart';
 import 'notifications_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
+   final Map<String, dynamic> userData;
+   // Recuperation des informations utilisateurs pour la page de Dashboard
+  const DashboardScreen({super.key, required this.userData});
+
   @override
   _DashboardScreenState createState() => _DashboardScreenState();
 }
@@ -41,9 +45,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildHeader(user),
+                    _buildHeader(),
                     SizedBox(height: 32),
-                    _buildBalanceCard(user),
+                    _buildBalanceCard(),
                     SizedBox(height: 32),
                     _buildQuickActions(),
                     SizedBox(height: 32),
@@ -57,7 +61,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildHeader(user) {
+  Widget _buildHeader() {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -69,7 +73,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               style: TextStyle(fontSize: 16, color: Colors.grey.shade600),
             ),
             Text(
-              user.name,
+              '${widget.userData['user']['name']}',
               style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
           ],
@@ -82,10 +86,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             SizedBox(width: 8),
             GestureDetector(
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => ProfileScreen())),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => ProfileScreen(user: widget.userData,))),
               child: CircleAvatar(
                 radius: 24,
-                backgroundImage: NetworkImage(user.avatarUrl),
+                backgroundImage: NetworkImage('https://${widget.userData['user']['avatar_url']}'),
               ),
             ),
           ],
@@ -94,7 +98,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildBalanceCard(user) {
+  Widget _buildBalanceCard() {
     return FadeInDown(
       child: Container(
         width: double.infinity,
@@ -123,7 +127,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             SizedBox(height: 8),
             Text(
-              '${NumberFormat.currency(locale: 'fr_FR', symbol: '€').format(user.balance)}',
+              NumberFormat.currency(locale: 'fr_FR', symbol: '€').format(widget.userData['user']['balance']),
               style: TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.bold),
             ),
             SizedBox(height: 24),
