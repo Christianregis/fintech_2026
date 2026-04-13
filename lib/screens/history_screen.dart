@@ -1,12 +1,13 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:animate_do/animate_do.dart';
 import 'package:intl/intl.dart';
-import '../providers/user_provider.dart';
-import '../models/transaction_model.dart';
+import '../services/api_service.dart';
 
 class HistoryScreen extends StatefulWidget {
-  const HistoryScreen({super.key});
+  final Map<String, dynamic> userData;
+
+  const HistoryScreen({super.key, required this.userData});
 
   @override
   _HistoryScreenState createState() => _HistoryScreenState();
@@ -14,16 +15,115 @@ class HistoryScreen extends StatefulWidget {
 
 class _HistoryScreenState extends State<HistoryScreen> {
   String _selectedFilter = 'Tous';
-  final List<String> _filters = ['Tous', 'Envoyé', 'Reçu', 'Rechargé'];
+  final List<String> _filters = ['Tous', 'Envoyé', 'Reçu'];
+  bool isLoadingTx = true;
+  List transactions = [];
 
+  Future<void> fetchTransactions() async {
+    final token = widget.userData['token'];
+
+    try {
+      final result = await ApiService.getTransactions(token);
+
+      setState(() {
+        transactions = result;
+        isLoadingTx = false;
+      });
+    } catch (e) {
+      setState(() => isLoadingTx = false);
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+  @override
+  void initState() {
+    super.initState();
+    fetchTransactions();
+  }
+
+  Widget buildDetailRow(String label, dynamic value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: TextStyle(color: Colors.grey)),
+          Flexible(
+            child: Text(
+              value.toString(),
+              style: TextStyle(fontWeight: FontWeight.bold),
+              textAlign: TextAlign.right,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+  void _showTransactionDetails(Map<String, dynamic> tx) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return Container(
+          padding: EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // petit trait en haut (design moderne)
+              Container(
+                width: 50,
+                height: 5,
+                margin: EdgeInsets.only(bottom: 20),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+
+              Text(
+                "Détails de la transaction",
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+
+              SizedBox(height: 20),
+
+              buildDetailRow(tx['receiver_id'] != widget.userData['id'] ? "Récepteur" : "Emetteur", tx['receiver_id'] == widget.userData['user']['id'] ? tx['sender_name'] : tx['receiver_name']),
+              buildDetailRow("Reference", tx['reference']),
+              buildDetailRow("Description", tx['description']),
+              buildDetailRow("Montant",
+                  "${tx['amount']} CFA"),
+              buildDetailRow("Date", tx['created_at']),
+              buildDetailRow("Type",
+                  tx['receiver_id'] == widget.userData['user']['id'] ? "Crédit" : "Débit"),
+
+              SizedBox(height: 20),
+
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text("Fermer"),
+                ),
+              )
+            ],
+          ),
+        );
+      },
+    );
+  }
   @override
   Widget build(BuildContext context) {
-    final transactions = Provider.of<UserProvider>(context).transactions;
-    final filteredTransactions = transactions.where((tx) {
+    final filteredTransactions = transactions.where((tx){
       if (_selectedFilter == 'Tous') return true;
-      if (_selectedFilter == 'Envoyé') return tx.type == TransactionType.send;
-      if (_selectedFilter == 'Reçu') return tx.type == TransactionType.receive;
-      if (_selectedFilter == 'Rechargé') return tx.type == TransactionType.recharge;
+      if (_selectedFilter == 'Envoyé') return tx['sender_id'] == widget.userData['user']['id'];
+      if (_selectedFilter == 'Reçu') return tx['receiver_id'] == widget.userData['user']['id'];
       return true;
     }).toList();
 
@@ -50,76 +150,64 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     itemCount: filteredTransactions.length,
                     itemBuilder: (context, index) {
                       final tx = filteredTransactions[index];
+                      final amount = tx['amount'] ?? 0;
+
                       return FadeInUp(
                         delay: Duration(milliseconds: index * 100),
-                        child: Container(
-                          margin: EdgeInsets.only(bottom: 16),
-                          padding: EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(16),
-                            boxShadow: [
-                              BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 10, offset: Offset(0, 5)),
-                            ],
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                padding: EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: tx.amount < 0 ? Colors.red.shade50 : Colors.green.shade50,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Icon(
-                                  tx.amount < 0 ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
-                                  color: tx.amount < 0 ? Colors.red : Colors.green,
-                                ),
-                              ),
-                              SizedBox(width: 16),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(tx.title, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                                    Text(
-                                      DateFormat('dd MMM yyyy, HH:mm').format(tx.date),
-                                      style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Text(
-                                    '${tx.amount > 0 ? '+' : ''}${NumberFormat.currency(locale: 'fr_FR', symbol: '€').format(tx.amount)}',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 16,
-                                      color: tx.amount < 0 ? Colors.black : Colors.green,
-                                    ),
+                        child: GestureDetector(
+                          onTap: ()=>_showTransactionDetails(tx),
+                          child: Container(
+                            margin: EdgeInsets.only(bottom: 16),
+                            padding: EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  padding: EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: tx['receiver_id'] == widget.userData['user']['id']
+                                        ? Colors.green.shade50 : Colors.red.shade50,
+                                    borderRadius: BorderRadius.circular(12),
                                   ),
-                                  SizedBox(height: 4),
-                                  Container(
-                                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: tx.status == TransactionStatus.success ? Colors.green.shade50 : Colors.red.shade50,
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Text(
-                                      tx.status == TransactionStatus.success ? 'Succès' : 'Échec',
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        color: tx.status == TransactionStatus.success ? Colors.green : Colors.red,
-                                        fontWeight: FontWeight.bold,
+                                  child: Icon(
+                                    tx['receiver_id'] == widget.userData['user']['id']
+                                        ? Icons.arrow_downward : Icons.arrow_upward,
+                                    color: tx['receiver_id'] == widget.userData['user']['id']
+                                        ? Colors.green : Colors.red,
+                                  ),
+                                ),
+
+                                SizedBox(width: 16),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        tx['reference'] ?? 'Transaction',
+                                        style: TextStyle(fontWeight: FontWeight.bold),
                                       ),
-                                    ),
+                                      Text(
+                                        tx['description'] ?? '',
+                                        style: TextStyle(color: Colors.grey),
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
-                            ],
+                                ),
+                                Text(
+                                  '${tx['receiver_id'] == widget.userData['user']['id'] ? '+' : '-'}${NumberFormat.currency(locale: 'fr_FR', symbol: 'CFA').format(amount)}',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    color: tx['receiver_id'] == widget.userData['user']['id']
+                                        ? Colors.green : Colors.red.shade400,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
+                        )
                       );
                     },
                   ),
@@ -130,7 +218,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Widget _buildFilterList() {
-    return Container(
+    return SizedBox(
       height: 40,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,

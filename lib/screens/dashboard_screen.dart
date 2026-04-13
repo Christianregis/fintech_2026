@@ -1,10 +1,8 @@
+import 'package:fintech_prenium/services/api_service.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:animate_do/animate_do.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:intl/intl.dart';
-import '../providers/user_provider.dart';
-import '../models/transaction_model.dart';
 import 'send_money_screen.dart';
 import 'receive_money_screen.dart';
 import 'recharge_screen.dart';
@@ -13,31 +11,123 @@ import 'profile_screen.dart';
 import 'notifications_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
-   final Map<String, dynamic> userData;
-   // Recuperation des informations utilisateurs pour la page de Dashboard
+  final Map<String, dynamic> userData;
+  // Recuperation des informations utilisateurs pour la page de Dashboard
   const DashboardScreen({super.key, required this.userData});
 
   @override
-  _DashboardScreenState createState() => _DashboardScreenState();
+  DashboardScreenState createState() => DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
+class DashboardScreenState extends State<DashboardScreen> {
+  bool isLoadingTx = true;
+  List transactions = [];
+
+  Future<void> fetchTransactions() async {
+    final token = widget.userData['token'];
+
+    try {
+      final result = await ApiService.getTransactions(token);
+
+      setState(() {
+        transactions = result;
+        isLoadingTx = false;
+      });
+    } catch (e) {
+      setState(() => isLoadingTx = false);
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
+  Widget buildDetailRow(String label, dynamic value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: TextStyle(color: Colors.grey)),
+          Flexible(
+            child: Text(
+              value.toString(),
+              style: TextStyle(fontWeight: FontWeight.bold),
+              textAlign: TextAlign.right,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+  void _showTransactionDetails(Map<String, dynamic> tx) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return Container(
+          padding: EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // petit trait en haut (design moderne)
+              Container(
+                width: 50,
+                height: 5,
+                margin: EdgeInsets.only(bottom: 20),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+
+              Text(
+                "Détails de la transaction",
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+
+              SizedBox(height: 20),
+
+              buildDetailRow(tx['receiver_id'] != widget.userData['id'] ? "Récepteur" : "Emetteur", tx['receiver_id'] == widget.userData['user']['id'] ? tx['sender_name'] : tx['receiver_name']),
+              buildDetailRow("Reference", tx['reference']),
+              buildDetailRow("Description", tx['description']),
+              buildDetailRow("Montant",
+                  "${tx['amount']} CFA"),
+              buildDetailRow("Date", tx['created_at']),
+              buildDetailRow("Type",
+                  tx['receiver_id'] == widget.userData['user']['id'] ? "Crédit" : "Débit"),
+
+              SizedBox(height: 20),
+
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text("Fermer"),
+                ),
+              )
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      Provider.of<UserProvider>(context, listen: false).fetchUserData();
-    });
+    fetchTransactions();
   }
 
   @override
   Widget build(BuildContext context) {
-    final userProvider = Provider.of<UserProvider>(context);
-    final user = userProvider.user;
-    final transactions = userProvider.transactions;
-
     return Scaffold(
-      body: userProvider.isLoading || user == null
+      body: isLoadingTx
           ? Center(child: CircularProgressIndicator())
           : SafeArea(
               child: SingleChildScrollView(
@@ -53,7 +143,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     SizedBox(height: 32),
                     _buildSpendingChart(),
                     SizedBox(height: 32),
-                    _buildRecentTransactions(transactions),
+                    _buildRecentTransactions(),
                   ],
                 ),
               ),
@@ -82,14 +172,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
           children: [
             IconButton(
               icon: Icon(Icons.notifications_none_rounded, size: 28),
-              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (context) => NotificationsScreen())),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => NotificationsScreen()),
+              ),
             ),
             SizedBox(width: 8),
             GestureDetector(
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => ProfileScreen(user: widget.userData,))),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => ProfileScreen(user: widget.userData),
+                ),
+              ),
               child: CircleAvatar(
                 radius: 24,
-                backgroundImage: NetworkImage('https://${widget.userData['user']['avatar_url']}'),
+                backgroundImage: NetworkImage(
+                  '${widget.userData['user']['avatar_url'] == '' ? 'https://w7.pngwing.com/pngs/117/752/png-transparent-computer-icons-user-icon-design-numerous-miscellaneous-logo-computer-wallpaper-thumbnail.png' : widget.userData['user']['avatar_url']}',
+                ),
               ),
             ),
           ],
@@ -123,20 +223,34 @@ class _DashboardScreenState extends State<DashboardScreen> {
           children: [
             Text(
               'Solde total',
-              style: TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 16),
+              style: TextStyle(
+                color: Colors.white.withOpacity(0.8),
+                fontSize: 16,
+              ),
             ),
             SizedBox(height: 8),
             Text(
-              NumberFormat.currency(locale: 'fr_FR', symbol: '€').format(widget.userData['user']['balance']),
-              style: TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.bold),
+              NumberFormat.currency(
+                locale: 'fr_FR',
+                symbol: 'CFA',
+              ).format(widget.userData['user']['balance']),
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 32,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             SizedBox(height: 24),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  '**** **** **** 4582',
-                  style: TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 16, letterSpacing: 2),
+                  '${widget.userData['user']['phone']}',
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.8),
+                    fontSize: 16,
+                    letterSpacing: 2,
+                  ),
                 ),
                 Icon(Icons.credit_card, color: Colors.white.withOpacity(0.8)),
               ],
@@ -151,10 +265,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        _buildActionButton(Icons.send_rounded, 'Envoyer', () => Navigator.push(context, MaterialPageRoute(builder: (context) => SendMoneyScreen()))),
-        _buildActionButton(Icons.qr_code_scanner_rounded, 'Recevoir', () => Navigator.push(context, MaterialPageRoute(builder: (context) => ReceiveMoneyScreen()))),
-        _buildActionButton(Icons.add_rounded, 'Recharger', () => Navigator.push(context, MaterialPageRoute(builder: (context) => RechargeScreen()))),
-        _buildActionButton(Icons.history_rounded, 'Historique', () => Navigator.push(context, MaterialPageRoute(builder: (context) => HistoryScreen()))),
+        _buildActionButton(
+          Icons.send_rounded,
+          'Envoyer',
+          () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => SendMoneyScreen()),
+          ),
+        ),
+        _buildActionButton(
+          Icons.qr_code_scanner_rounded,
+          'Recevoir',
+          () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => ReceiveMoneyScreen()),
+          ),
+        ),
+        _buildActionButton(
+          Icons.add_rounded,
+          'Recharger',
+          () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => RechargeScreen()),
+          ),
+        ),
+        _buildActionButton(
+          Icons.history_rounded,
+          'Historique',
+          () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => HistoryScreen(userData: widget.userData)),
+          ),
+        ),
       ],
     );
   }
@@ -170,14 +312,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
               color: Colors.white,
               borderRadius: BorderRadius.circular(16),
               boxShadow: [
-                BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: Offset(0, 5)),
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.05),
+                  blurRadius: 10,
+                  offset: Offset(0, 5),
+                ),
               ],
             ),
             child: Icon(icon, color: Color(0xFF6C63FF), size: 28),
           ),
         ),
         SizedBox(height: 8),
-        Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
+        Text(
+          label,
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+        ),
       ],
     );
   }
@@ -190,13 +339,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: Offset(0, 5)),
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: Offset(0, 5),
+          ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Dépenses hebdomadaires', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          Text(
+            'Dépenses hebdomadaires',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
           SizedBox(height: 16),
           Expanded(
             child: LineChart(
@@ -234,15 +390,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildRecentTransactions(List<TransactionModel> transactions) {
+  Widget _buildRecentTransactions() {
+    if (isLoadingTx) {
+      return Center(child: CircularProgressIndicator());
+    }
+
     return Column(
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Transactions récentes', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            Text(
+              'Transactions récentes',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
             TextButton(
-              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (context) => HistoryScreen())),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => HistoryScreen(userData: widget.userData,)),
+              ),
               child: Text('Voir tout'),
             ),
           ],
@@ -253,48 +419,61 @@ class _DashboardScreenState extends State<DashboardScreen> {
           itemCount: transactions.length > 3 ? 3 : transactions.length,
           itemBuilder: (context, index) {
             final tx = transactions[index];
-            return Container(
-              margin: EdgeInsets.only(bottom: 16),
-              padding: EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 10, offset: Offset(0, 5)),
-                ],
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: tx.amount < 0 ? Colors.red.shade50 : Colors.green.shade50,
-                      borderRadius: BorderRadius.circular(12),
+
+            final amount = tx['amount'] ?? 0;
+
+            return GestureDetector(
+              onTap: ()=>_showTransactionDetails(tx),
+              child: Container(
+                margin: EdgeInsets.only(bottom: 16),
+                padding: EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                        padding: EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: tx['receiver_id'] == widget.userData['user']['id']
+                              ? Colors.green.shade50 : Colors.red.shade50,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          tx['receiver_id'] == widget.userData['user']['id']
+                              ? Icons.arrow_downward : Icons.arrow_upward,
+                          color: tx['receiver_id'] == widget.userData['user']['id']
+                              ? Colors.green : Colors.red,
+                        ),
+                      ),
+
+                    SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            tx['reference'] ?? 'Transaction',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          Text(
+                            tx['description'] ?? '',
+                            style: TextStyle(color: Colors.grey),
+                          ),
+                        ],
+                      ),
                     ),
-                    child: Icon(
-                      tx.amount < 0 ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
-                      color: tx.amount < 0 ? Colors.red : Colors.green,
+                    Text(
+                      '${tx['receiver_id'] == widget.userData['user']['id'] ? '+' : '-'}${NumberFormat.currency(locale: 'fr_FR', symbol: 'CFA').format(amount)}',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: tx['receiver_id'] == widget.userData['user']['id']
+                            ? Colors.green : Colors.red.shade400,
+                      ),
                     ),
-                  ),
-                  SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(tx.title, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                        Text(tx.subtitle, style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
-                      ],
-                    ),
-                  ),
-                  Text(
-                    '${tx.amount > 0 ? '+' : ''}${NumberFormat.currency(locale: 'fr_FR', symbol: '€').format(tx.amount)}',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                      color: tx.amount < 0 ? Colors.black : Colors.green,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             );
           },

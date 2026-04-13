@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:animate_do/animate_do.dart';
-import '../providers/user_provider.dart';
 import 'login_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -31,7 +29,7 @@ class ProfileScreen extends StatelessWidget {
                   children: [
                     CircleAvatar(
                       radius: 60,
-                      backgroundImage: NetworkImage('${user['user']['avatar_url']}' ?? 'https://i.pravatar.cc/150'),
+                      backgroundImage: NetworkImage('${user['user']['avatar_url'] == '' ? 'https://w7.pngwing.com/pngs/117/752/png-transparent-computer-icons-user-icon-design-numerous-miscellaneous-logo-computer-wallpaper-thumbnail.png': user['user']['avatar_url']}'),
                     ),
                     Positioned(
                       bottom: 0,
@@ -56,11 +54,11 @@ class ProfileScreen extends StatelessWidget {
               child: Column(
                 children: [
                   Text(
-                    '${user['user']['name']}' ?? 'Utilisateur',
+                    '${user['user']['name']}',
                     style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                   ),
                   Text(
-                    '${user['user']['email']}' ?? 'email@example.com',
+                    '${user['user']['email']}',
                     style: TextStyle(color: Colors.grey.shade600),
                   ),
                 ],
