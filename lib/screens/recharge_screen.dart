@@ -1,10 +1,12 @@
+import 'package:fintech_prenium/screens/dashboard_screen.dart';
+import 'package:fintech_prenium/services/api_service.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:animate_do/animate_do.dart';
-import '../providers/user_provider.dart';
 
 class RechargeScreen extends StatefulWidget {
-  const RechargeScreen({super.key});
+  final Map<String, dynamic> userData;
+
+  const RechargeScreen({super.key, required this.userData});
 
   @override
   _RechargeScreenState createState() => _RechargeScreenState();
@@ -13,6 +15,29 @@ class RechargeScreen extends StatefulWidget {
 class _RechargeScreenState extends State<RechargeScreen> {
   final _amountController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
+
+  void rechargeAccount() async {
+    final result = await ApiService.rechargeAccount(
+      _amountController.text,
+      widget.userData['token'],
+    );
+    try {
+      if (result['balance'] != null) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(result['message'])));
+        _showSuccessDialog();
+      } else {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(result['message'])));
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
 
   void _showSuccessDialog() {
     showDialog(
@@ -32,7 +57,11 @@ class _RechargeScreenState extends State<RechargeScreen> {
                     color: Colors.green.shade50,
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(Icons.check_circle_rounded, color: Colors.green, size: 80),
+                  child: Icon(
+                    Icons.check_circle_rounded,
+                    color: Colors.green,
+                    size: 80,
+                  ),
                 ),
               ),
               SizedBox(height: 24),
@@ -58,8 +87,13 @@ class _RechargeScreenState extends State<RechargeScreen> {
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed: () {
-                      Navigator.pop(context);
-                      Navigator.pop(context);
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              DashboardScreen(userData: widget.userData),
+                        ),
+                      );
                     },
                     child: Text('Retour au Dashboard'),
                   ),
@@ -76,7 +110,10 @@ class _RechargeScreenState extends State<RechargeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Recharger mon compte', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+        title: Text(
+          'Recharger mon compte',
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+        ),
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
@@ -94,7 +131,11 @@ class _RechargeScreenState extends State<RechargeScreen> {
               FadeInDown(
                 child: Text(
                   'Combien souhaitez-vous recharger ?',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500, color: Colors.grey.shade700),
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.grey.shade700,
+                  ),
                 ),
               ),
               SizedBox(height: 32),
@@ -109,8 +150,12 @@ class _RechargeScreenState extends State<RechargeScreen> {
                     hintText: '0.00',
                   ),
                   validator: (value) {
-                    if (value == null || value.isEmpty) return 'Veuillez entrer un montant';
-                    if (double.tryParse(value) == null) return 'Veuillez entrer un nombre valide';
+                    if (value == null || value.isEmpty) {
+                      return 'Veuillez entrer un montant';
+                    }
+                    if (double.tryParse(value) == null) {
+                      return 'Veuillez entrer un nombre valide';
+                    }
                     return null;
                   },
                 ),
@@ -121,14 +166,10 @@ class _RechargeScreenState extends State<RechargeScreen> {
                 child: SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
-                    onPressed: () {
-                      if (_formKey.currentState!.validate()) {
-                        final amount = double.parse(_amountController.text);
-                        Provider.of<UserProvider>(context, listen: false).recharge(amount);
-                        _showSuccessDialog();
-                      }
-                    },
-                    child: Text('Simuler le paiement'),
+                    onPressed: () => _formKey.currentState!.validate()
+                        ? rechargeAccount()
+                        : null,
+                    child: Text('Recharge'),
                   ),
                 ),
               ),

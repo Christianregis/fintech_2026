@@ -56,7 +56,7 @@ class ApiService {
 
   static Future<Map<String, dynamic>> getUserData(String token) async {
     final response = await http.get(
-      Uri.parse('$baseUrl/user'),
+      Uri.parse('$baseUrl/me'),
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
@@ -115,8 +115,32 @@ class ApiService {
     if (data != null) {
       return data;
     } else {
-      throw Exception("Une erreur s'est produite : ${jsonDecode(response.body)['messages'] == null ? '': jsonDecode(response.body)['message'] == null}");
+      throw Exception(
+        "Une erreur s'est produite : ${jsonDecode(response.body)['messages'] == null ? '' : jsonDecode(response.body)['message'] == null}",
+      );
+    }
+  }
+
+  static Future<Map<String, dynamic>> rechargeAccount(
+    String amount,
+    String $token,
+  ) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/transactions/add'),
+      headers: {
+        'Content-Type': "application/json",
+        'Accept': "application/json",
+        'Authorization': 'Bearer ${$token}',
+      },
+      body: jsonEncode({'amount': amount}),
+    );
+
+    final data  = jsonDecode(response.body);
+    if(data != null){
+      return data;
+    }
+    else{
+      throw Exception("Une erreur dans la recharge du compte s'est produite");
     }
   }
 }
-

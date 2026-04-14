@@ -42,6 +42,13 @@ class DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  void fetchUserInformation() async{
+    final user = await ApiService.getUserData(widget.userData['token']);
+    if(user['user'] != null){
+      widget.userData['user'] = user['user'];
+    }
+  }
+
   Widget buildDetailRow(String label, dynamic value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -123,6 +130,7 @@ class DashboardScreenState extends State<DashboardScreen> {
   void initState() {
     super.initState();
     fetchTransactions();
+    fetchUserInformation();
   }
 
   @override
@@ -287,7 +295,7 @@ class DashboardScreenState extends State<DashboardScreen> {
           'Recharger',
           () => Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => RechargeScreen()),
+            MaterialPageRoute(builder: (context) => RechargeScreen(userData: widget.userData)),
           ),
         ),
         _buildActionButton(
