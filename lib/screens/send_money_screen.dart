@@ -1,19 +1,55 @@
+
+import 'package:fintech_prenium/screens/dashboard_screen.dart';
+import 'package:fintech_prenium/services/api_service.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:animate_do/animate_do.dart';
-import '../providers/user_provider.dart';
-import '../models/transaction_model.dart';
 
 class SendMoneyScreen extends StatefulWidget {
+  final Map<String, dynamic> userData;
+
+  const SendMoneyScreen({super.key, required this.userData});
+
   @override
-  _SendMoneyScreenState createState() => _SendMoneyScreenState();
+  SendMoneyScreenState createState() => SendMoneyScreenState();
 }
 
-class _SendMoneyScreenState extends State<SendMoneyScreen> {
+class SendMoneyScreenState extends State<SendMoneyScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _referenceController = TextEditingController();
   final _phoneController = TextEditingController();
   final _amountController = TextEditingController();
   final _messageController = TextEditingController();
+
+  void send() async {
+    if (_phoneController.text.isEmpty ||
+        _referenceController.text.isEmpty ||
+        int.parse(_amountController.text).isNaN) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Veuillez remplir tous les champs !")),
+      );
+    } else {
+      try {
+        final result = await ApiService.sendMoney(
+          _phoneController.text,
+          _referenceController.text,
+          _amountController.text,
+          _messageController.text.isEmpty ? null : _messageController.text,
+          widget.userData['token'],
+        );
+        if(result['transaction'] != null) {
+          _showSuccessDialog();
+        }else {
+          ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(result['message']))
+          );
+        }
+      } catch (e) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    }
+  }
 
   void _showSuccessDialog() {
     showDialog(
@@ -33,7 +69,11 @@ class _SendMoneyScreenState extends State<SendMoneyScreen> {
                     color: Colors.green.shade50,
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(Icons.check_circle_rounded, color: Colors.green, size: 80),
+                  child: Icon(
+                    Icons.check_circle_rounded,
+                    color: Colors.green,
+                    size: 80,
+                  ),
                 ),
               ),
               SizedBox(height: 24),
@@ -59,8 +99,13 @@ class _SendMoneyScreenState extends State<SendMoneyScreen> {
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed: () {
-                      Navigator.pop(context);
-                      Navigator.pop(context);
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              DashboardScreen(userData: widget.userData),
+                        ),
+                      );
                     },
                     child: Text('Retour au Dashboard'),
                   ),
@@ -77,7 +122,10 @@ class _SendMoneyScreenState extends State<SendMoneyScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Envoyer de l\'argent', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+        title: Text(
+          'Envoyer de l\'argent',
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+        ),
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
@@ -95,7 +143,11 @@ class _SendMoneyScreenState extends State<SendMoneyScreen> {
               FadeInDown(
                 child: Text(
                   'À qui souhaitez-vous envoyer de l\'argent ?',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500, color: Colors.grey.shade700),
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.grey.shade700,
+                  ),
                 ),
               ),
               SizedBox(height: 32),
@@ -110,7 +162,28 @@ class _SendMoneyScreenState extends State<SendMoneyScreen> {
                     hintText: '+33 6 00 00 00 00',
                   ),
                   validator: (value) {
-                    if (value == null || value.isEmpty) return 'Veuillez entrer un numéro';
+                    if (value == null || value.isEmpty) {
+                      return 'Veuillez entrer un numéro';
+                    }
+                    return null;
+                  },
+                ),
+              ),
+              SizedBox(height: 20),
+              FadeInUp(
+                delay: Duration(milliseconds: 200),
+                child: TextFormField(
+                  controller: _referenceController,
+                  keyboardType: TextInputType.text,
+                  decoration: InputDecoration(
+                    labelText: 'Reference',
+                    prefixIcon: Icon(Icons.help_outline_rounded),
+                    hintText: 'Ex: Soutien Familiale',
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Veuillez entrer une reference';
+                    }
                     return null;
                   },
                 ),
@@ -127,8 +200,12 @@ class _SendMoneyScreenState extends State<SendMoneyScreen> {
                     hintText: '0.00',
                   ),
                   validator: (value) {
-                    if (value == null || value.isEmpty) return 'Veuillez entrer un montant';
-                    if (double.tryParse(value) == null) return 'Veuillez entrer un nombre valide';
+                    if (value == null || value.isEmpty) {
+                      return 'Veuillez entrer un montant';
+                    }
+                    if (double.tryParse(value) == null) {
+                      return 'Veuillez entrer un nombre valide';
+                    }
                     return null;
                   },
                 ),
@@ -152,22 +229,7 @@ class _SendMoneyScreenState extends State<SendMoneyScreen> {
                 child: SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
-                    onPressed: () {
-                      if (_formKey.currentState!.validate()) {
-                        final amount = double.parse(_amountController.text);
-                        final tx = TransactionModel(
-                          id: DateTime.now().toString(),
-                          title: _phoneController.text,
-                          subtitle: 'Envoi d\'argent',
-                          amount: -amount,
-                          date: DateTime.now(),
-                          type: TransactionType.send,
-                          status: TransactionStatus.success,
-                        );
-                        Provider.of<UserProvider>(context, listen: false).addTransaction(tx);
-                        _showSuccessDialog();
-                      }
-                    },
+                    onPressed: () => _formKey.currentState!.validate() ? send() : null,
                     child: Text('Envoyer maintenant'),
                   ),
                 ),

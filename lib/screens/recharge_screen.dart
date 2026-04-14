@@ -4,6 +4,8 @@ import 'package:animate_do/animate_do.dart';
 import '../providers/user_provider.dart';
 
 class RechargeScreen extends StatefulWidget {
+  const RechargeScreen({super.key});
+
   @override
   _RechargeScreenState createState() => _RechargeScreenState();
 }

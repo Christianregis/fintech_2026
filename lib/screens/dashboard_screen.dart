@@ -94,6 +94,7 @@ class DashboardScreenState extends State<DashboardScreen> {
               SizedBox(height: 20),
 
               buildDetailRow(tx['receiver_id'] != widget.userData['id'] ? "Récepteur" : "Emetteur", tx['receiver_id'] == widget.userData['user']['id'] ? tx['sender_name'] : tx['receiver_name']),
+              buildDetailRow("Numero de telephone", tx['receiver_phone'] == widget.userData['user']['phone'] ? "${widget.userData['user']['phone']} (Vous)" : tx['receiver_phone']),
               buildDetailRow("Reference", tx['reference']),
               buildDetailRow("Description", tx['description']),
               buildDetailRow("Montant",
@@ -188,7 +189,7 @@ class DashboardScreenState extends State<DashboardScreen> {
               child: CircleAvatar(
                 radius: 24,
                 backgroundImage: NetworkImage(
-                  '${widget.userData['user']['avatar_url'] == '' ? 'https://w7.pngwing.com/pngs/117/752/png-transparent-computer-icons-user-icon-design-numerous-miscellaneous-logo-computer-wallpaper-thumbnail.png' : widget.userData['user']['avatar_url']}',
+                  '${widget.userData['user']['avatar_url'] == '' ? 'https://w7.pngwing.com/pngs/831/88/png-transparent-user-profile-computer-icons-user-interface-mystique-miscellaneous-user-interface-design-smile.png' : widget.userData['user']['avatar_url']}',
                 ),
               ),
             ),
@@ -270,7 +271,7 @@ class DashboardScreenState extends State<DashboardScreen> {
           'Envoyer',
           () => Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => SendMoneyScreen()),
+            MaterialPageRoute(builder: (context) => SendMoneyScreen(userData: widget.userData,)),
           ),
         ),
         _buildActionButton(
@@ -278,7 +279,7 @@ class DashboardScreenState extends State<DashboardScreen> {
           'Recevoir',
           () => Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => ReceiveMoneyScreen()),
+            MaterialPageRoute(builder: (context) => ReceiveMoneyScreen(userData: widget.userData)),
           ),
         ),
         _buildActionButton(

@@ -4,7 +4,6 @@ import 'package:http/http.dart' as http;
 class ApiService {
   static const String baseUrl = "http://10.0.2.2:8000/api/v1";
 
-
   static Future<Map<String, dynamic>> register(
     String name,
     String email,
@@ -76,17 +75,48 @@ class ApiService {
   static Future<List> getTransactions(String token) async {
     final response = await http.get(
       Uri.parse('$baseUrl/transactions/history'),
-    headers: {
+      headers: {
         'Content-Type': 'application/json',
-      'Accept': 'application/json',
-      'Authorization': 'Bearer $token',
-    });
+        'Accept': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+    );
 
     final data = jsonDecode(response.body);
-    if(data['transactions'] != null){
+    if (data['transactions'] != null) {
       return data['transactions'];
-    }else{
+    } else {
       throw Exception('Une erreur s\'est produite');
     }
   }
+
+  static Future<Map<String, dynamic>> sendMoney(
+    String phoneNumber,
+    String reference,
+    String amount,
+    String? description,
+    String token,
+  ) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/transactions/send'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({
+        'receiver_phone': phoneNumber,
+        'reference': reference,
+        'amount': amount,
+        'description': description,
+      }),
+    );
+    final data = jsonDecode(response.body);
+    if (data != null) {
+      return data;
+    } else {
+      throw Exception("Une erreur s'est produite : ${jsonDecode(response.body)['messages'] == null ? '': jsonDecode(response.body)['message'] == null}");
+    }
+  }
 }
+

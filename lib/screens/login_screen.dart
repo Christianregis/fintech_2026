@@ -34,6 +34,10 @@ class _LoginScreenState extends State<LoginScreen> {
           Navigator.pushReplacement(context,
               MaterialPageRoute(builder: (context)=>DashboardScreen(userData: result,))
           );
+        }else{
+          ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(result['message']))
+          );
         }
       }catch(e){
         ScaffoldMessenger.of(context).showSnackBar(

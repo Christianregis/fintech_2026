@@ -29,7 +29,7 @@ class ProfileScreen extends StatelessWidget {
                   children: [
                     CircleAvatar(
                       radius: 60,
-                      backgroundImage: NetworkImage('${user['user']['avatar_url'] == '' ? 'https://w7.pngwing.com/pngs/117/752/png-transparent-computer-icons-user-icon-design-numerous-miscellaneous-logo-computer-wallpaper-thumbnail.png': user['user']['avatar_url']}'),
+                      backgroundImage: NetworkImage('${user['user']['avatar_url'] == '' ? 'https://w7.pngwing.com/pngs/831/88/png-transparent-user-profile-computer-icons-user-interface-mystique-miscellaneous-user-interface-design-smile.png': user['user']['avatar_url']}'),
                     ),
                     Positioned(
                       bottom: 0,

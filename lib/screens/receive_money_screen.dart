@@ -5,13 +5,20 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../providers/user_provider.dart';
 
 class ReceiveMoneyScreen extends StatelessWidget {
+  final Map<String, dynamic> userData;
+
+  const ReceiveMoneyScreen({super.key, required this.userData});
+
   @override
   Widget build(BuildContext context) {
     final user = Provider.of<UserProvider>(context).user;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Recevoir de l\'argent', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+        title: Text(
+          'Recevoir de l\'argent',
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+        ),
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
@@ -49,11 +56,17 @@ class ReceiveMoneyScreen extends StatelessWidget {
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(32),
                     boxShadow: [
-                      BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 20, offset: Offset(0, 10)),
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.05),
+                        blurRadius: 20,
+                        offset: Offset(0, 10),
+                      ),
                     ],
                   ),
                   child: QrImageView(
-                    data: user?.phone ?? 'FintechApp-User',
+                    data: userData['user']['phone'] != null
+                        ? "tel:${userData['user']['phone']}"
+                        : 'Aucun Numero',
                     version: QrVersions.auto,
                     size: 250.0,
                     foregroundColor: Color(0xFF6C63FF),
@@ -72,11 +85,20 @@ class ReceiveMoneyScreen extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.phone_android_rounded, color: Colors.grey.shade700),
+                      Icon(
+                        Icons.phone_android_rounded,
+                        color: Colors.grey.shade700,
+                      ),
                       SizedBox(width: 12),
                       Text(
-                        user?.phone ?? '+33 6 00 00 00 00',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.grey.shade800),
+                        userData['user']['phone'] != null
+                            ? "tel:${userData['user']['phone']}"
+                            : 'Aucun Numero',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.grey.shade800,
+                        ),
                       ),
                     ],
                   ),
@@ -93,7 +115,9 @@ class ReceiveMoneyScreen extends StatelessWidget {
                     label: Text('Partager mon lien de paiement'),
                     style: OutlinedButton.styleFrom(
                       padding: EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                       side: BorderSide(color: Color(0xFF6C63FF)),
                       foregroundColor: Color(0xFF6C63FF),
                     ),
