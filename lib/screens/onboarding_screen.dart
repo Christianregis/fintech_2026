@@ -3,6 +3,8 @@ import 'package:animate_do/animate_do.dart';
 import 'login_screen.dart';
 
 class OnboardingScreen extends StatefulWidget {
+  const OnboardingScreen({super.key});
+
   @override
   _OnboardingScreenState createState() => _OnboardingScreenState();
 }
@@ -15,17 +17,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     {
       'title': 'Gérez vos finances',
       'description': 'Suivez vos dépenses et revenus en temps réel avec une interface intuitive.',
-      'icon': 'assets/onboarding1.png', // In a real app, use actual assets
+      'icon': 'assets/images/img1.png', // In a real app, use actual assets
     },
     {
       'title': 'Paiements instantanés',
       'description': 'Envoyez et recevez de l\'argent en quelques secondes, partout dans le monde.',
-      'icon': 'assets/onboarding2.png',
+      'icon': 'assets/images/img2.png',
     },
     {
       'title': 'Sécurité maximale',
       'description': 'Vos transactions sont protégées par les dernières technologies de cryptage.',
-      'icon': 'assets/onboarding3.png',
+      'icon': 'assets/images/img3.png',
     },
   ];
 
@@ -47,6 +49,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 itemBuilder: (context, index) => OnboardingContent(
                   title: _onboardingData[index]['title']!,
                   description: _onboardingData[index]['description']!,
+                  icon: _onboardingData[index]['icon']!,
                 ),
               ),
             ),
@@ -106,13 +109,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 }
 
 class OnboardingContent extends StatelessWidget {
-  final String title, description;
+  final String title, description, icon;
 
   const OnboardingContent({
-    Key? key,
+    super.key,
     required this.title,
     required this.description,
-  }) : super(key: key);
+    required this.icon,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -129,11 +133,7 @@ class OnboardingContent extends StatelessWidget {
                 color: Theme.of(context).primaryColor.withOpacity(0.05),
                 borderRadius: BorderRadius.circular(30),
               ),
-              child: Icon(
-                Icons.account_balance_wallet_outlined,
-                size: 120,
-                color: Theme.of(context).primaryColor,
-              ),
+              child: Image.asset(icon)
             ),
           ),
           SizedBox(height: 40),
